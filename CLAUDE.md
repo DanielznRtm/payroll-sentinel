@@ -49,27 +49,29 @@ pytest -q
 python -m payroll_sentinel.cli run            # rules only, offline, free
 python -m payroll_sentinel.cli run --llm      # needs LLM_API_KEY
 python -m payroll_sentinel.cli validate FILE  # validate a CSV with the same columns
-pip install -e ".[ui]" && streamlit run app.py  # web UI (Windows: double-click run_ui.bat)
+pip install -e ".[ui]" && cd web && npm install && npm run dev  # web UI, http://localhost:3000
 ```
 
 CI (`.github/workflows/tests.yml`) runs the tests and the full pipeline on Python
-3.10 and 3.12. Keep it green, and keep the actions on Node 24 versions
-(`actions/checkout@v6`, `actions/setup-python@v6`).
+3.10 and 3.12, and builds `web/`. Keep it green, and keep the actions on Node 24 versions
+(`actions/checkout@v6`, `actions/setup-python@v6`, `actions/setup-node@v6`).
 
 ## Architecture (Module A)
 
 Data flows `generate` → `normalize` (rules or LLM) → `validate` → `evaluate`;
-`pipeline.py` wires them as plain functions, used by both `cli.py` and the
-Streamlit UI in `app.py`. Uploads in the UI always use rules, never the LLM: the
-user decided the public demo accepts uploads, processed in memory for the session
-only (no `st.cache_data` on uploaded data), capped at 5 MB / 20,000 rows. `upload.py`
+`pipeline.py` wires them as plain functions, used by both `cli.py` and `web.py`. The
+web UI is Next.js (`web/`, App Router, Cache Components; the user asked for the least
+code possible) and only draws: for each request the server runs
+`python -m payroll_sentinel.web <command>` (JSON through stdin/stdout; texts and tables
+in Portuguese are built there). Uploads in the UI always use rules, never the LLM: the
+user decided the public demo accepts uploads, processed in memory only (never cache or
+write uploaded data), capped at 5 MB / 20,000 rows. `upload.py`
 reads CSV/Excel in Brazilian formats and maps columns; `validate_against_reference`
 validates one file with the clean synthetic benchmark as peers (seed 7, each company
-alone: errors caught 69.7 % -> 78.9 %). Two public demos: Streamlit Community Cloud
-(server) and a static Hugging Face Space, Danielrtm1/payroll-sentinel, running the
-same app in the browser with stlite (`deploy/huggingface/`; Docker Spaces need a paid
-plan). Its `index.html` fetches files from a pinned commit (REF): bump REF and
-re-upload index.html to deploy a new version; `?local` tests a checkout. `taxonomy.py` holds the job families, levels, cities, the
+alone: errors caught 69.7 % -> 78.9 %). There is no public demo of the
+Next.js UI yet: it needs a host with Node.js and Python; without `LLM_API_KEY` the LLM
+options disappear. Next.js 16 differs from older versions: read
+`web/node_modules/next/dist/docs/` before changing `web/`. `taxonomy.py` holds the job families, levels, cities, the
 pay parameters fitted to RAIS (`pay_sigma`, city index by kind of job) and the
 2026 minimum wage (R$ 1,621, prorated by weekly hours; internship stipends are
 exempt). `validate.py` has two layers: deterministic rules, then a peer comparison

@@ -13,21 +13,22 @@
   company on its own: errors caught 69.7 % -> 78.9 % (annual salaries typed as
   monthly 4 -> 22 of 33), false alarms 0.21 % -> 0.39 %. Companies can give a
   family to titles the rules do not know.
-- **Uploads on the public demo**, processed in memory for the session only, never
-  sent to an LLM, capped at 5 MB and 20,000 rows. New `[ui]` dependency: openpyxl.
+- **Uploads** are processed in memory only, never sent to an LLM, and capped at 5 MB
+  and 20,000 rows. New `[ui]` dependency: openpyxl.
 - **README in Portuguese and condensed**; the full English write-up moved to
   `docs/technical-report.md`.
 - **Faster validation against reference peers**: row rules and title rules run on
   the file only, reference titles are read once (one validation 2.0 s -> about 1 s,
   results unchanged).
-- **Static Hugging Face Space** (https://huggingface.co/spaces/Danielrtm1/payroll-sentinel): the same app runs in the visitor's
-  browser with stlite, so the payroll never leaves their computer
-  (`deploy/huggingface/`). Docker Spaces need a paid plan, so this one is static.
-  First load about 80-90 s, sample validation 10 s.
-- **One-click demo link**: `?exemplo` opens the app with the sample payroll
-  validated. The README now opens with that link, real screenshots
-  (`docs/img/`), a summary of what the project demonstrates and a Mermaid
-  architecture diagram.
+- **Next.js web UI** (`web/`, App Router) in place of the first UI, its two public
+  demos and `run_ui.bat`. The UI only draws: each request runs
+  `python -m payroll_sentinel.web`, with JSON through stdin and stdout, so every number
+  still comes from the code the CLI uses. On the sample payroll and on seed 42, all
+  tables are identical to the previous UI. `DEMO_MODE` is gone: without `LLM_API_KEY`
+  the LLM options disappear. Companies per evaluation are capped at 50 (60 before).
+- **One-click sample**: `?exemplo` opens the app with the sample payroll validated. The
+  README has real screenshots (`docs/img/`), a summary of what the project demonstrates
+  and a Mermaid architecture diagram.
 - **Module B started: `salary_core`.** A deterministic monthly net-pay engine for
   CLT, Simples Nacional contractor (PJ) and internship, in its own package with
   only the standard library. The 2026 tax parameters live in

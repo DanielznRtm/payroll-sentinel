@@ -3,15 +3,11 @@
 [![tests](https://github.com/DanielznRtm/payroll-sentinel/actions/workflows/tests.yml/badge.svg)](https://github.com/DanielznRtm/payroll-sentinel/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://payroll-sentinel.streamlit.app)
-[![Hugging Face Space](https://img.shields.io/badge/%F0%9F%A4%97-Hugging%20Face%20Space-yellow)](https://huggingface.co/spaces/Danielrtm1/payroll-sentinel)
 
 **Confere folhas de pagamento antes de elas entrarem num benchmark salarial: aponta,
 linha a linha, o que aceitar, revisar e bloquear, com o motivo e o que fazer.**
 
-**▶ [Ver o resultado de uma folha de exemplo](https://payroll-sentinel.streamlit.app/?exemplo)**
-(um clique, sem instalar nada) · [Rodar inteiro no navegador](https://huggingface.co/spaces/Danielrtm1/payroll-sentinel)
-· English: [technical report](docs/technical-report.md)
+[Rode no seu computador](#rode-no-seu-computador) · English: [technical report](docs/technical-report.md)
 
 ![Resultado da validação de uma folha de exemplo: decisão, contagens e problemas por tipo](docs/img/resultado.png)
 
@@ -42,19 +38,19 @@ rotulados, em cargos e perguntas reais escritos à mão e em bases públicas e o
 * **Dados reais.** O validador foi rodado em três bases públicas. O gerador sintético
   foi calibrado com 25,5 milhões de linhas da RAIS 2025, lidas em streaming de um
   `.7z`. Uma pesquisa salarial (State of Data) serve de checagem independente.
-* **Produto de ponta a ponta.** São dois sites gratuitos: um no servidor e outro que
-  roda Python no navegador (WebAssembly), em que a folha nunca sai do computador. Há
-  privacidade desde o desenho (LGPD), 104 testes automatizados e CI no GitHub Actions.
+* **Produto de ponta a ponta.** O site é feito em Next.js: a tela só desenha, e todo
+  cálculo fica no Python. Há privacidade desde o desenho (LGPD): a folha é processada
+  só em memória. São 202 testes automatizados e CI no GitHub Actions.
 
-**Stack:** Python · pandas · scikit-learn · Streamlit · stlite/Pyodide · Gemini e
-Groq (API compatível com a da OpenAI) · pytest · GitHub Actions.
+**Stack:** Python · pandas · scikit-learn · Next.js · TypeScript · Gemini e Groq (API
+compatível com a da OpenAI) · pytest · GitHub Actions.
 
 <details>
 <summary>Mais telas</summary>
 
 ![Envio da folha, colunas reconhecidas e decisão](docs/img/inicio.png)
 
-![Aba "Como medimos": precisão, recall e erros encontrados por tipo de erro plantado](docs/img/como-medimos.png)
+![Página "Como medimos": precisão, recall e erros encontrados por tipo de erro plantado](docs/img/como-medimos.png)
 
 </details>
 
@@ -131,7 +127,7 @@ flowchart LR
 |---|---|
 | **v1.0** | Módulo A completo: validador, cargos por LLM, 130 cargos reais escritos à mão, comparação de modelos, perguntas em linguagem natural, demo público e estudo em bases públicas. F1 0,92 com regras e 0,963 com LLM, num mundo de salários pouco espalhados. |
 | **v1.1** | Títulos oficiais da CBO nas regras; gerador calibrado com a RAIS (dispersão por família, índice de cidade para escritório e fábrica, vendas B2B). O validador é o mesmo, mas os dados ficaram realistas: F1 0,835 com regras e 0,865 com LLM. Os números da v1.1 são os que valem. |
-| **próxima** | Site em português para a empresa enviar a folha (CSV ou Excel), com comparação contra um mercado de referência, em dois sites gratuitos: no servidor e no navegador. |
+| **próxima** | Site em português para a empresa enviar a folha (CSV ou Excel), com comparação contra um mercado de referência, feito em Next.js. |
 
 Detalhes em [CHANGELOG.md](CHANGELOG.md).
 
@@ -157,13 +153,20 @@ Nome e CPF não são usados: tire essas colunas antes de enviar.
 ```bash
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[dev,ui]"
-streamlit run app.py --server.address localhost       # o site, em http://localhost:8501
 python -m payroll_sentinel.cli run                     # avaliação completa em dados sintéticos
 python -m payroll_sentinel.cli validate folha.csv      # pelo terminal, com as colunas de data/submissions.csv
-pytest                                                 # 104 testes
+pytest                                                 # 202 testes
 ```
 
-No Windows, basta dar dois cliques em `run_ui.bat`. O LLM é opcional e gratuito
+O site precisa também do Node.js 20.9 ou mais novo. Com o mesmo ambiente Python ativado:
+
+```bash
+cd web
+npm install
+npm run dev                                            # abra http://localhost:3000/?exemplo
+```
+
+O LLM é opcional e gratuito
 (Gemini, Groq ou Ollama local); a configuração está no
 [relatório técnico](docs/technical-report.md#optional-llm-title-normalization-free-tiers).
 

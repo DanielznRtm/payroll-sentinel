@@ -504,7 +504,7 @@ What this does to detection is in
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 python -m payroll_sentinel.cli run                     # generate + validate + evaluate (free, offline)
-pytest                                                 # 104 tests (7 skip without the [ui] extra)
+pytest                                                 # 202 tests (the web UI ones skip without the [ui] extra)
 python -m payroll_sentinel.cli validate my_payroll.csv # your own file (same columns as data/submissions.csv)
 python -m payroll_sentinel.cli eval-titles eval/heldout_titles.csv  # [--llm | --no-cbo] titles not in taxonomy.py
 python -m payroll_sentinel.cli run --no-cbo            # keyword rules only, without the CBO titles (v1.0)
@@ -528,17 +528,18 @@ exact values each column may take, and runs it with pandas boolean masks. Only r
 the validator approved are used, salaries are full-time equivalents, every answer
 states how many records it used, and fewer than 5 records gives "not enough data".
 
-### Web UI (no terminal needed after setup)
+### Web UI
 
 ```bash
-pip install -e ".[ui]"
-streamlit run app.py --server.address localhost   # then open http://localhost:8501
+pip install -e ".[ui]"     # in the active virtual environment
+cd web && npm install      # Node.js 20.9 or newer
+npm run dev                # then open http://localhost:3000
 ```
 
-On Windows, double-click `run_ui.bat` instead: it starts the app from `.venv`
-and opens the browser. The UI is in Portuguese, for Brazilian companies:
+The UI ([`web/`](../web/)) is a Next.js App Router project, in Portuguese, for
+Brazilian companies. Each page is a route:
 
-* **Validar minha folha** (validate my payroll): upload a CSV or Excel file, or use
+* **Validar minha folha** (`/`, validate my payroll): upload a CSV or Excel file, or use
   the sample. Column names such as *Matrícula*, *Cargo* or *Salário* are recognized
   and can be changed by hand, and Brazilian values (`R$ 8.500,00`, `25/03/2020`,
   `Estágio`) are read as such ([`upload.py`](../src/payroll_sentinel/upload.py)). The
@@ -546,43 +547,31 @@ and opens the browser. The UI is in Portuguese, for Brazilian companies:
   titles the rules do not know can be given a family, and the result says what to
   accept, review and block, with the reason and what to do, plus an Excel report
   and the two CSV files to send back.
-* **Como medimos** (how it is measured): the evaluation on synthetic data, with the
-  same metrics as `reports/evaluation.md`.
+* **Como medimos** (`/como-medimos`, how it is measured): the evaluation on synthetic
+  data, with the same metrics as `reports/evaluation.md`.
+* **Resultados com LLM** (`/resultados-llm`): the saved LLM report.
+* **Perguntar ao benchmark** (`/perguntar`): questions in Portuguese or English,
+  answered as above (needs an LLM key).
 
-Adding `?exemplo` to the URL opens the app with the sample payroll already validated,
-a one-click demo link (https://payroll-sentinel.streamlit.app/?exemplo).
-* **Resultados com LLM**: the saved LLM report.
-* **Perguntar ao benchmark**: questions in Portuguese or English, answered as above
-  (needs an LLM key).
+Adding `?exemplo` to the URL opens the app with the sample payroll already validated.
 
-Uploads are processed in memory for the session only (no `st.cache_data`, no file
-written) and always with the offline rules, never an LLM. Files are capped at 5 MB
-(`.streamlit/config.toml`) and 20,000 rows.
+**One source for the numbers.** The UI calculates nothing. For each request the Next.js
+server starts `python -m payroll_sentinel.web <command>`
+([`web.py`](../src/payroll_sentinel/web.py)), sends JSON through stdin and reads JSON
+from stdout, so there is no second server to run and no API to secure. The cost is the
+Python start: the sample payroll takes about 5 s, most of it importing pandas and
+scikit-learn and building the reference peers. `PYTHON` sets the interpreter when
+`python` is not the right one.
 
-With `--server.address localhost` (also used by `run_ui.bat`) only this computer
-can open the app. Streamlit's usage statistics are off (`.streamlit/config.toml`).
+Uploads are processed in memory (no file written) and always with the offline rules,
+never an LLM. Files are capped at 5 MB and 20,000 rows. `npm run dev` listens on
+localhost only, so only this computer can open the app.
 
-**Public demo mode.** Set `DEMO_MODE=1` as an environment variable or as a
-root-level key in Streamlit secrets. The LLM option and the question tab disappear,
-runs are capped at 50 companies, and the **Resultados com LLM** tab shows the saved
-report `reports/evaluation_llm_gemini-3.5-flash-lite.md` instead of calling an LLM.
-Uploads stay on, with the limits above: payroll is personal data, so the page asks
-for files without names or CPF (the required columns need neither). This is how
-the app runs on Streamlit Community Cloud, which installs it from
-`requirements.txt`.
-
-**In the browser, on Hugging Face.** The same `app.py` also runs as a static
-[Hugging Face Space](https://huggingface.co/spaces/Danielrtm1/payroll-sentinel) with [stlite](https://github.com/whitphx/stlite)
-(Streamlit 1.65 on Pyodide, Python compiled to WebAssembly), so an uploaded payroll
-never leaves the visitor's computer. Docker and Gradio Spaces need a paid plan, and
-static Spaces are free. The Space holds two files,
-[`deploy/huggingface/`](../deploy/huggingface/): a README with the Space settings and
-an `index.html` that fetches the app, the package, the Streamlit config and the LLM
-report from one pinned commit of this repository. Demo mode comes from a virtual
-`.streamlit/secrets.toml`. Measured on the live Space: the first load takes about
-80-90 s (Pyodide, pandas and scikit-learn are downloaded), and the sample payroll
-validates in 10 s, against about 1 s on a server. While Python computes, the page
-does not update, because Python and the page share one browser worker.
+**On a public server.** It needs Node.js and Python on the same machine:
+`npm run build && npm start` in `web/`. Do not set `LLM_API_KEY` there: without a key
+the LLM option and the question page disappear. Uploads stay on, with the limits above:
+payroll is personal data, so the page asks for files without names or CPF (the
+required columns need neither).
 
 ### Optional: LLM title normalization (free tiers)
 
@@ -642,6 +631,7 @@ src/payroll_sentinel/
   upload.py     reads company files as they come (CSV/Excel, Brazilian formats) and maps columns
   titles_eval.py  held-out title evaluation (abstention vs. wrong family)
   ask.py        questions over the benchmark: checked JSON query, pandas execution, evaluation
+  web.py        JSON bridge the web UI calls: texts in Portuguese, Excel report
   cli.py        run, validate, eval-titles, ask, eval-ask and models commands
 eval/           hand-written ground truth: held-out titles and questions
 scripts/        public_data_check.py: titles and full validation on public salary files
@@ -650,8 +640,8 @@ scripts/        public_data_check.py: titles and full validation on public salar
                 rais_check.py: synthetic salaries vs. RAIS official job records (streamed from .7z)
                 calibrate_generator.py: fits the generator's pay spread, city index and two medians to RAIS
                 reference_check.py: one company's file validated alone vs. with reference peers
-app.py          Streamlit web UI (`streamlit run app.py`, or run_ui.bat on Windows)
-tests/          rules, normalizers, LLM parsing/caching (with a fake client), end-to-end quality, UI smoke test
+web/            Next.js web UI (`cd web && npm run dev`)
+tests/          rules, normalizers, LLM parsing/caching (with a fake client), end-to-end quality, the web UI's JSON bridge
 ```
 
 ## Limitations and next steps
