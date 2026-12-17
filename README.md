@@ -40,7 +40,7 @@ rotulados, em cargos e perguntas reais escritos à mão e em bases públicas e o
   `.7z`. Uma pesquisa salarial (State of Data) serve de checagem independente.
 * **Produto de ponta a ponta.** O site é feito em Next.js: a tela só desenha, e todo
   cálculo fica no Python. Há privacidade desde o desenho (LGPD): a folha é processada
-  só em memória. São 202 testes automatizados e CI no GitHub Actions.
+  só em memória. São 206 testes automatizados e CI no GitHub Actions.
 
 **Stack:** Python · pandas · scikit-learn · Next.js · TypeScript · Gemini e Groq (API
 compatível com a da OpenAI) · pytest · GitHub Actions.
@@ -155,7 +155,7 @@ python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\a
 pip install -e ".[dev,ui]"
 python -m payroll_sentinel.cli run                     # avaliação completa em dados sintéticos
 python -m payroll_sentinel.cli validate folha.csv      # pelo terminal, com as colunas de data/submissions.csv
-pytest                                                 # 202 testes
+pytest                                                 # 206 testes
 ```
 
 O site precisa também do Node.js 20.9 ou mais novo. Com o mesmo ambiente Python ativado:
