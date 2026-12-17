@@ -6,4 +6,7 @@ __pycache__/
 data/
 reports/*.csv
 reports_llm/
-.streamlit/secrets.toml
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
