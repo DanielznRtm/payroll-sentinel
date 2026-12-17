@@ -3,7 +3,7 @@
 Companies send CSV or Excel files with their own column names and Brazilian formats
 ("R$ 8.500,00", "25/03/2020", "Estágio", semicolon-separated CSV). These pure
 functions turn such a file into the standard columns (pipeline.REQUIRED_COLUMNS).
-No Streamlit here: the web UI calls them and the tests cover them.
+The web UI calls them through `web.py`, and the tests cover them.
 """
 
 from __future__ import annotations

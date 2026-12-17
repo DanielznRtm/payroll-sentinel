@@ -1,6 +1,6 @@
 """The pipeline as plain functions, with no file or console I/O.
 
-Shared by the command line (`cli.py`) and the web UI (`app.py`), so both always
+Shared by the command line (`cli.py`) and the web UI (`web.py`), so both always
 compute exactly the same numbers.
 """
 
