@@ -10,11 +10,19 @@ export function Table({ rows }: { rows: Row[] }) {
     <div className="table">
       <table>
         <thead>
-          <tr>{columns.map((c) => <th key={c}>{c}</th>)}</tr>
+          <tr>
+            {columns.map((c) => (
+              <th key={c}>{c}</th>
+            ))}
+          </tr>
         </thead>
         <tbody>
           {rows.map((row, i) => (
-            <tr key={i}>{columns.map((c) => <td key={c}>{show(row[c])}</td>)}</tr>
+            <tr key={i}>
+              {columns.map((c) => (
+                <td key={c}>{show(row[c])}</td>
+              ))}
+            </tr>
           ))}
         </tbody>
       </table>
@@ -35,5 +43,4 @@ export function Metrics({ values }: { values: Row }) {
   );
 }
 
-export const percent = (value: number) =>
-  value.toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 2 });
+export const percent = (value: number) => value.toLocaleString("pt-BR", { style: "percent", maximumFractionDigits: 2 });
