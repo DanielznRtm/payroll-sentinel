@@ -9,15 +9,19 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prepare": "cd .. && husky web/.husky",
-    "test": "next build && vitest run"
+    "test": "npm run db:up && next build && vitest run",
+    "db:up": "docker compose --env-file .env.development up --detach --wait",
+    "db:down": "docker compose --env-file .env.development down"
   },
   "dependencies": {
     "next": "^16.5.2",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
