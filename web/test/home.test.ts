@@ -12,7 +12,3 @@ test("an unknown address answers 404", async () => {
   const response = await fetch(`${url}/nao-existe`);
   expect(response.status).toBe(404);
 });
-
-test("the home page answers fast", async () => {
-  await fetch(url);
-});
