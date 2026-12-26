@@ -27,7 +27,7 @@ jobs:
       - name: Full pipeline run (rules only, offline, no API key)
         run: python -m payroll_sentinel.cli run --data /tmp/data --reports /tmp/reports
 
-  web:
+  vitest: # the check name that the ruleset of main requires
     runs-on: ubuntu-latest
     defaults:
       run:
