@@ -38,12 +38,18 @@ rotulados, em cargos e perguntas reais escritos à mão e em bases públicas e o
 * **Dados reais.** O validador foi rodado em três bases públicas. O gerador sintético
   foi calibrado com 25,5 milhões de linhas da RAIS 2025, lidas em streaming de um
   `.7z`. Uma pesquisa salarial (State of Data) serve de checagem independente.
+* **Extração que não inventa.** Na triagem de ações trabalhistas (módulo B), o LLM lê a
+  petição, mas o código descarta toda data, número ou citação que não esteja escrita
+  nela. As verbas são calculadas por um motor próprio, com fontes oficiais.
 * **Produto de ponta a ponta.** O site é feito em Next.js: a tela só desenha, e todo
   cálculo fica no Python. Há privacidade desde o desenho (LGPD): a folha é processada
-  só em memória. São 206 testes automatizados e CI no GitHub Actions.
+  só em memória.
+* **Qualidade cobrada pelo CI.** São 206 testes em Python, mais testes E2E que acessam o
+  site e um Postgres de verdade, sem mocks. A `main` só muda por pull request, com
+  ESLint, Prettier e Vitest verdes.
 
-**Stack:** Python · pandas · scikit-learn · Next.js · TypeScript · Gemini e Groq (API
-compatível com a da OpenAI) · pytest · GitHub Actions.
+**Stack:** Python · pandas · scikit-learn · Next.js · TypeScript · PostgreSQL · Docker ·
+Gemini e Groq (API compatível com a da OpenAI) · pytest · Vitest · GitHub Actions.
 
 <details>
 <summary>Mais telas</summary>
@@ -71,7 +77,7 @@ O Payroll Sentinel responde:
 |---|---|---|
 | Ana | aceitar | Em linha com outros analistas de dados plenos |
 | Bruno | bloquear | Cerca de 12× a mediana dos pares: salário anual no campo mensal (7.200 × 12) |
-| Carla | bloquear | Abaixo do mínimo de 2026, R$ 1.621 para 44 h/semana |
+| Carla | bloquear | Abaixo do mínimo de 2026, R$ 1.621 para a semana cheia |
 | Diego | aceitar | O LLM lê `HRBP Sr` como *analista de RH, sênior* e o compara com os pares certos. As regras sozinhas não reconhecem o cargo; no site, a empresa escolhe a família |
 
 Decisão: com mais de 5 % das linhas bloqueadas, a empresa recebe o arquivo de volta para corrigir.
@@ -86,6 +92,7 @@ Decisão: com mais de 5 % das linhas bloqueadas, a empresa recebe o arquivo de v
 | Folha de uma empresa sozinha, erros encontrados | **79 %** contra o mercado de referência, 70 % sem ele |
 | Perguntas respondidas certo / fora do escopo recusadas | 27 de 30 / 5 de 5 |
 | Base pública indiana: linhas que chegam à comparação | 99,2 % com LLM, 2,7 % com regras |
+| Petições sintéticas com o valor total certo (módulo B) | 59 de 60 com LLM, 48 de 60 com regras |
 | Custo | R$ 0 (LLM em plano gratuito) |
 
 Os salários sintéticos têm a dispersão real de 361.437 empregos da RAIS 2025, o
@@ -109,8 +116,9 @@ flowchart LR
 
 * **Regras** pegam erros de uma linha só: campos vazios, matrículas e linhas
   repetidas, datas impossíveis, bônus exagerado e salário abaixo do mínimo. O
-  mínimo (R$ 1.621 em 2026) é proporcional às horas, e estágio é isento: um
-  simples `salário < 1621` acusaria meio período e estagiário legítimos.
+  mínimo (R$ 1.621 em 2026) é proporcional às horas da semana cheia (44 h, e 42 h
+  desde 16/12/2026, pela EC 141/2026), e estágio é isento: um simples
+  `salário < 1621` acusaria meio período e estagiário legítimos.
 * **Comparação com pares** compara cada salário com os do mesmo cargo e nível em
   todas as empresas. Três detectores votam, e a linha é marcada quando dois
   concordam: a votação mantém o recall e corta os falsos alarmes.
@@ -127,7 +135,7 @@ flowchart LR
 |---|---|
 | **v1.0** | Módulo A completo: validador, cargos por LLM, 130 cargos reais escritos à mão, comparação de modelos, perguntas em linguagem natural, demo público e estudo em bases públicas. F1 0,92 com regras e 0,963 com LLM, num mundo de salários pouco espalhados. |
 | **v1.1** | Títulos oficiais da CBO nas regras; gerador calibrado com a RAIS (dispersão por família, índice de cidade para escritório e fábrica, vendas B2B). O validador é o mesmo, mas os dados ficaram realistas: F1 0,835 com regras e 0,865 com LLM. Os números da v1.1 são os que valem. |
-| **próxima** | Site em português para a empresa enviar a folha (CSV ou Excel), com comparação contra um mercado de referência, feito em Next.js. |
+| **próxima** | Site em português para a empresa enviar a folha (CSV ou Excel), com comparação contra um mercado de referência, feito em Next.js. Começo do módulo B: salário líquido (CLT, PJ e estágio) e triagem de petições. Mínimo conforme a EC 141/2026. |
 
 Detalhes em [CHANGELOG.md](CHANGELOG.md).
 
@@ -155,6 +163,7 @@ python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\a
 pip install -e ".[dev,ui]"
 python -m payroll_sentinel.cli run                     # avaliação completa em dados sintéticos
 python -m payroll_sentinel.cli validate folha.csv      # pelo terminal, com as colunas de data/submissions.csv
+python -m payroll_sentinel.cli triage peticao.txt      # módulo B: só petições fictícias
 pytest                                                 # 206 testes
 ```
 
@@ -164,6 +173,13 @@ O site precisa também do Node.js 26 (`nvm install` lê a versão do `.nvmrc`). 
 cd web
 npm install
 npm run dev                                            # abra http://localhost:3000/?exemplo
+```
+
+O Postgres só é usado pela rota `/api/v1/status` e pelos testes E2E, que precisam do Docker:
+
+```bash
+cp .env.example .env.development                       # escolha uma senha
+npm test                                               # sobe o banco, compila o site e testa por HTTP
 ```
 
 O LLM é opcional e gratuito
@@ -191,6 +207,9 @@ O LLM é opcional e gratuito
   toda ela lá, o que é pessimista).
 * O mercado de referência do site também é sintético: numa implantação real, seria
   o próprio benchmark validado.
+* O site ainda não tem demo público: ele precisa de Node.js e Python no mesmo servidor.
+* As petições da triagem são modelos sintéticos, mais fáceis que as reais. O teste com
+  petições escritas à mão ainda não foi feito.
 * Os 130 cargos reais e as 30 perguntas foram escritos e rotulados por uma pessoa,
   e cada modelo rodou uma vez.
 
@@ -199,7 +218,7 @@ O LLM é opcional e gratuito
 | Módulo | O que faz | Situação |
 |---|---|---|
 | **A. Payroll Sentinel** | Confere folhas antes de entrarem num benchmark salarial | v1.1, este repositório |
-| **B. Triagem de ações trabalhistas** | Lê a petição, extrai cada pedido com LLM e confere com a folha validada; impostos e verbas vêm de um motor de cálculo determinístico | Planejado |
+| **B. Triagem de ações trabalhistas** | Lê a petição, extrai cada pedido com LLM e confere com a folha validada; impostos e verbas vêm de um motor de cálculo determinístico | Em andamento: cálculo e triagem prontos; faltam o teste com petições escritas à mão e a conferência com a folha |
 | **C. Salário justo** | Diz se um salário é justo: percentil de mercado, líquido e CLT vs. PJ | Especificado |
 
 A ordem é de propósito: os cálculos do B só valem se a folha estiver certa, e as
