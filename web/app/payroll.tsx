@@ -32,7 +32,7 @@ export function Payroll({ sample }: { sample: Promise<Validation | null> }) {
 
   return (
     <>
-      <h2>Página quebrada de propósito</h2>
+      <h2>1. Envie a folha de pagamento</h2>
       <label>
         Arquivo CSV ou Excel (.xlsx), até {MAX_MB} MB e 20.000 linhas, uma linha por pessoa
         <input type="file" accept=".csv,.xlsx" disabled={pending} onChange={(e) => upload(e.target.files?.[0])} />
