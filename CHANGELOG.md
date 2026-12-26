@@ -32,8 +32,8 @@
 - **Faster home page**: the form is static HTML and the sample result is cached after the
   first visit (`/?exemplo` 6.2 s -> 0.04 s, local production build). Uploads are never cached.
 - **Checks for `web/`**: ESLint and Prettier in a pre-commit hook and on pull requests;
-  `npm test` builds the app and checks over HTTP that the home page answers 200 with the
-  upload form and an unknown address answers 404.
+  the Vitest plugin rejects a test without `expect`. `npm test` builds the app and checks over
+  HTTP that the home page answers 200 with the upload form and an unknown address answers 404.
 - **Local Postgres 19** in Docker (`web/compose.yaml`, `npm run db:up`), with credentials in
   `web/.env.development` (not committed; template in `.env.example`). New dependency: `pg`.
 - **`GET /api/v1/status`**: current time plus the database version, maximum and open
