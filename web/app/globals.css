@@ -74,6 +74,14 @@ pre {
   color: var(--muted);
   font-size: 0.875rem;
 }
+.late {
+  animation: appear 0s 0.5s both;
+} /* a loading text that fast answers never show */
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));

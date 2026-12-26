@@ -1,17 +1,17 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, Suspense, use, useActionState, useState } from "react";
 import { type Validation, validatePayroll } from "./actions";
 import { Metrics, percent, type Row, Table } from "./ui";
 
 const MAX_MB = 5;
 const MAX_SHOWN = 500;
 
-export function Payroll({ initial }: { initial: Validation | null }) {
+export function Payroll({ sample }: { sample: Promise<Validation | null> }) {
   const [file, setFile] = useState<File | null>(null); // null: the sample
-  const [result, submit, pending] = useActionState(
+  const [submitted, submit, pending] = useActionState(
     (_: Validation | null, form: FormData) => validatePayroll(form),
-    initial,
+    null,
   );
   const [tooBig, setTooBig] = useState(false);
 
@@ -60,12 +60,35 @@ export function Payroll({ initial }: { initial: Validation | null }) {
       </p>
       {tooBig && <p className="box error">O arquivo passa de {MAX_MB} MB.</p>}
       {pending && <p role="status">Comparando com o mercado de referência…</p>}
-      {!pending && !tooBig && result && (
-        <>
-          {result.columns && <Review key={JSON.stringify(result.mapping)} result={result} action={review} />}
-          {result.error ? <p className="box error">{result.error}</p> : <Result result={result} />}
-        </>
+      {!pending && !tooBig && (
+        <Suspense
+          fallback={
+            <p role="status" className="late">
+              Calculando…
+            </p>
+          }
+        >
+          <Outcome submitted={submitted} sample={sample} action={review} />
+        </Suspense>
       )}
+    </>
+  );
+}
+
+type OutcomeProps = {
+  submitted: Validation | null;
+  sample: Promise<Validation | null>;
+  action: (form: FormData) => void;
+};
+
+/** The last submitted file or, before any, the sample asked for in the URL. */
+function Outcome({ submitted, sample, action }: OutcomeProps) {
+  const result = submitted ?? use(sample);
+  if (!result) return null;
+  return (
+    <>
+      {result.columns && <Review key={JSON.stringify(result.mapping)} result={result} action={action} />}
+      {result.error ? <p className="box error">{result.error}</p> : <Result result={result} />}
     </>
   );
 }
