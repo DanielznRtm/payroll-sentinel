@@ -21,7 +21,7 @@ test("GET /api/v1/status answers with the current time and the database numbers"
     const { rows } = await client.query("SHOW max_connections");
     expect(dependencies.database.max_connections).toBe(Number(rows[0].max_connections));
     const version = await client.query("SHOW server_version");
-    expect(version.rows[0].server_version.split(" ")[0]).toBe(dependencies.database.version);
+    expect(dependencies.database.version).toBe(version.rows[0].server_version.split(" ")[0]);
 
     // This test now holds one connection, and the route opens its own.
     const { opened_connections } = (await (await status()).json()).dependencies.database;
