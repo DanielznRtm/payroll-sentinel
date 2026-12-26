@@ -8,6 +8,13 @@ permissions:
 
 jobs:
   web:
+    name: ${{ matrix.tool }} # the check name that the ruleset of main requires
+    strategy:
+      fail-fast: false # one run shows every problem
+      matrix:
+        include:
+          - { tool: eslint, script: lint }
+          - { tool: prettier, script: "format:check" }
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -25,9 +32,4 @@ jobs:
 
       - run: npm ci
 
-      - name: ESLint
-        run: npm run lint
-
-      - name: Prettier
-        if: ${{ !cancelled() }} # also when ESLint fails, so one run shows every problem
-        run: npm run format:check
+      - run: npm run ${{ matrix.script }}
