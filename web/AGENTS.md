@@ -24,3 +24,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - The test path follows the route: `app/api/v1/status/route.ts` -> `test/api/v1/status.test.ts`.
 - `npm test` starts the database (Docker), builds the app, starts it once (`test/server.ts`), runs
   every test and stops the server. Tests read the server address with `inject("url")`.
+
+## Git: GitHub Flow
+
+- `main` is always deployable and only changes through pull requests.
+- Start every branch from an up-to-date `main`: `git switch main && git pull --ff-only && git switch -c <type>/<topic>`.
+- Open a pull request, wait for the required checks and merge only when they are green.
+- After the merge, go back to `main`, pull, and delete the branch, local and remote:
+  `git branch -d <branch> && git push origin --delete <branch>`.
