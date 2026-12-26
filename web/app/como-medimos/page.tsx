@@ -28,9 +28,9 @@ export default async function Page({ searchParams }: PageProps<"/como-medimos">)
   return (
     <>
       <p>
-        Para saber se o validador funciona, geramos folhas sintéticas com <strong>erros plantados</strong> (o
-        gabarito), validamos e contamos quantos erros foram encontrados. Os salários seguem a dispersão real da RAIS
-        2025. Mesmos números de <code>python -m payroll_sentinel.cli run</code>.
+        Para saber se o validador funciona, geramos folhas sintéticas com <strong>erros plantados</strong> (o gabarito),
+        validamos e contamos quantos erros foram encontrados. Os salários seguem a dispersão real da RAIS 2025. Mesmos
+        números de <code>python -m payroll_sentinel.cli run</code>.
       </p>
       <Form action="/como-medimos" className="grid">
         <label>

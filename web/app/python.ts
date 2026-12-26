@@ -3,7 +3,8 @@ import { execFile } from "node:child_process";
 // Runs one command of src/payroll_sentinel/web.py: JSON in through stdin, JSON out through stdout.
 export function python<T>(command: string, input: object): Promise<T & { error?: string }> {
   return new Promise((resolve) => {
-    const child = execFile(/* turbopackIgnore: true */
+    const child = execFile(
+      /* turbopackIgnore: true */
       process.env.PYTHON ?? "python",
       ["-m", "payroll_sentinel.web", command],
       { cwd: "..", maxBuffer: 64 * 1024 * 1024 },

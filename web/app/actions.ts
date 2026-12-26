@@ -29,7 +29,9 @@ export async function validatePayroll(form: FormData): Promise<Validation> {
   const content = file ? Buffer.from(await file.arrayBuffer()) : await readFile("public/folha_exemplo.csv");
   // Field names are "mapping:<field>" and "families:<job title>".
   const group = (prefix: string) =>
-    Object.fromEntries([...form].filter(([k, v]) => k.startsWith(prefix) && v).map(([k, v]) => [k.slice(prefix.length), v]));
+    Object.fromEntries(
+      [...form].filter(([k, v]) => k.startsWith(prefix) && v).map(([k, v]) => [k.slice(prefix.length), v]),
+    );
   return python<Validation>("validate_payroll", {
     file: content.toString("base64"),
     name: file?.name ?? "folha_exemplo.csv",

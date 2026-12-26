@@ -1,17 +1,17 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, Suspense, use, useActionState, useState } from "react";
 import { type Validation, validatePayroll } from "./actions";
 import { Metrics, percent, type Row, Table } from "./ui";
 
 const MAX_MB = 5;
 const MAX_SHOWN = 500;
 
-export function Payroll({ initial }: { initial: Validation | null }) {
+export function Payroll({ sample }: { sample: Promise<Validation | null> }) {
   const [file, setFile] = useState<File | null>(null); // null: the sample
-  const [result, submit, pending] = useActionState(
+  const [submitted, submit, pending] = useActionState(
     (_: Validation | null, form: FormData) => validatePayroll(form),
-    initial,
+    null,
   );
   const [tooBig, setTooBig] = useState(false);
 
@@ -46,18 +46,49 @@ export function Payroll({ initial }: { initial: Validation | null }) {
         regras. As verificações não precisam de nome nem CPF; tire essas colunas antes de enviar.
       </p>
       <p>
-        Sem um arquivo agora? <a href="/?exemplo">Usar uma folha de exemplo</a> (empresa sintética com erros
-        plantados) · <a href="/folha_exemplo.csv" download>Baixar o exemplo</a> ·{" "}
-        <a href="/modelo_folha.csv" download>Baixar modelo vazio</a>
+        Sem um arquivo agora?{" "}
+        {/* a full page load: <Link> would keep the state, and an uploaded file hides the sample */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/?exemplo">Usar uma folha de exemplo</a> (empresa sintética com erros plantados) ·{" "}
+        <a href="/folha_exemplo.csv" download>
+          Baixar o exemplo
+        </a>{" "}
+        ·{" "}
+        <a href="/modelo_folha.csv" download>
+          Baixar modelo vazio
+        </a>
       </p>
       {tooBig && <p className="box error">O arquivo passa de {MAX_MB} MB.</p>}
       {pending && <p role="status">Comparando com o mercado de referência…</p>}
-      {!pending && !tooBig && result && (
-        <>
-          {result.columns && <Review key={JSON.stringify(result.mapping)} result={result} action={review} />}
-          {result.error ? <p className="box error">{result.error}</p> : <Result result={result} />}
-        </>
+      {!pending && !tooBig && (
+        <Suspense
+          fallback={
+            <p role="status" className="late">
+              Calculando…
+            </p>
+          }
+        >
+          <Outcome submitted={submitted} sample={sample} action={review} />
+        </Suspense>
       )}
+    </>
+  );
+}
+
+type OutcomeProps = {
+  submitted: Validation | null;
+  sample: Promise<Validation | null>;
+  action: (form: FormData) => void;
+};
+
+/** The last submitted file or, before any, the sample asked for in the URL. */
+function Outcome({ submitted, sample, action }: OutcomeProps) {
+  const result = submitted ?? use(sample);
+  if (!result) return null;
+  return (
+    <>
+      {result.columns && <Review key={JSON.stringify(result.mapping)} result={result} action={action} />}
+      {result.error ? <p className="box error">{result.error}</p> : <Result result={result} />}
     </>
   );
 }
@@ -73,14 +104,20 @@ function Review({ result, action }: { result: Validation; action: (form: FormDat
               {label}
               <select name={`mapping:${field}`} defaultValue={result.mapping[field]}>
                 <option value="">(não tenho)</option>
-                {result.columns!.map((c) => <option key={c}>{c}</option>)}
+                {result.columns!.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
               </select>
             </label>
           ))}
         </div>
         <Table rows={result.preview} />
       </details>
-      {result.notes?.map((note) => <p key={note} className="note">{note}</p>)}
+      {result.notes?.map((note) => (
+        <p key={note} className="note">
+          {note}
+        </p>
+      ))}
       {!!result.unknown?.length && (
         <details>
           <summary>Cargos que não reconhecemos: {result.unknown.length} (opcional)</summary>
@@ -95,7 +132,9 @@ function Review({ result, action }: { result: Validation; action: (form: FormDat
                 <select name={`families:${title}`} defaultValue={result.chosen[title]}>
                   <option value="">(nenhuma)</option>
                   {Object.entries(result.families).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -143,7 +182,9 @@ function Result({ result }: { result: Validation }) {
           </label>
           <Table rows={problems.slice(0, MAX_SHOWN)} />
           {problems.length > MAX_SHOWN && (
-            <p className="note">Mostrando {MAX_SHOWN} de {problems.length}; o Excel traz todas.</p>
+            <p className="note">
+              Mostrando {MAX_SHOWN} de {problems.length}; o Excel traz todas.
+            </p>
           )}
           <p className="note">
             <strong>Bloquear</strong>: não entra no benchmark até ser corrigida. <strong>Revisar</strong>: entra depois
@@ -156,7 +197,9 @@ function Result({ result }: { result: Validation }) {
       <ul>
         {Object.entries(result.files).map(([name, content]) => (
           <li key={name}>
-            <a href={`data:application/octet-stream;base64,${content}`} download={name}>{name}</a>
+            <a href={`data:application/octet-stream;base64,${content}`} download={name}>
+              {name}
+            </a>
           </li>
         ))}
       </ul>

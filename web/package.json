@@ -4,7 +4,12 @@
   "scripts": {
     "dev": "next dev -H localhost",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "prepare": "cd .. && husky web/.husky",
+    "test": "next build && vitest run"
   },
   "dependencies": {
     "next": "^16.5.2",
@@ -15,6 +20,21 @@
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "typescript": "^7.0.2"
+    "@typescript/native": "npm:typescript@7.0.2",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.2",
+    "eslint-config-prettier": "^10.2.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "3.10.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vitest": "^5.1.2"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "!(*.js|*.jsx|*.mjs|*.ts|*.tsx)": "prettier --write --ignore-unknown"
   }
 }
