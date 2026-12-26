@@ -563,7 +563,7 @@ states how many records it used, and fewer than 5 records gives "not enough data
 
 ```bash
 pip install -e ".[ui]"     # in the active virtual environment
-cd web && npm install      # Node.js 20.9 or newer
+cd web && npm install      # Node.js 26 (.nvmrc)
 npm run dev                # then open http://localhost:3000
 cp .env.example .env.development && npm run db:up   # optional: local Postgres (Docker), used by /api/v1/status
 ```

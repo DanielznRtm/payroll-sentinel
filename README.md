@@ -158,7 +158,7 @@ python -m payroll_sentinel.cli validate folha.csv      # pelo terminal, com as c
 pytest                                                 # 206 testes
 ```
 
-O site precisa também do Node.js 20.9 ou mais novo. Com o mesmo ambiente Python ativado:
+O site precisa também do Node.js 26 (`nvm install` lê a versão do `.nvmrc`). Com o mesmo ambiente Python ativado:
 
 ```bash
 cd web
