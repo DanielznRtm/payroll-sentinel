@@ -565,6 +565,7 @@ states how many records it used, and fewer than 5 records gives "not enough data
 pip install -e ".[ui]"     # in the active virtual environment
 cd web && npm install      # Node.js 20.9 or newer
 npm run dev                # then open http://localhost:3000
+cp .env.example .env.development && npm run db:up   # optional: local Postgres (Docker), used by /api/v1/status
 ```
 
 The UI ([`web/`](../web/)) is a Next.js App Router project, in Portuguese, for
