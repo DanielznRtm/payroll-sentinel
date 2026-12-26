@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Tests
+
+- **Every route needs an E2E test.** The test calls the running server over HTTP and uses the real
+  local Postgres: no mocks of the server or the database. A new or changed route comes with its test
+  in the same pull request.
+- The test path follows the route: `app/api/v1/status/route.ts` -> `test/api/v1/status.test.ts`.
+- `npm test` starts the database (Docker), builds the app, starts it once (`test/server.ts`), runs
+  every test and stops the server. Tests read the server address with `inject("url")`.

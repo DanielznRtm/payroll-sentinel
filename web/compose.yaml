@@ -1,0 +1,21 @@
+# Local database: `npm run db:up`. Credentials come from .env.development.
+name: payroll-sentinel
+
+services:
+  database:
+    image: postgres:19.0
+    environment:
+      POSTGRES_USER: ${PGUSER:?}
+      POSTGRES_PASSWORD: ${PGPASSWORD:?}
+      POSTGRES_DB: ${PGDATABASE:?}
+    ports:
+      - "127.0.0.1:${PGPORT:?}:5432" # this machine only
+    volumes:
+      - database:/var/lib/postgresql # since Postgres 18 the volume goes here, not in .../data
+    healthcheck: # over TCP: while the database is being created it only answers on a socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 1s
+      retries: 60
+
+volumes:
+  database:

@@ -10,3 +10,7 @@ node_modules/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+
+# Local database credentials (template: web/.env.example)
+.env.*
+!.env.example
