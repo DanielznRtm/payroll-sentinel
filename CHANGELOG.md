@@ -29,6 +29,11 @@
 - **One-click sample**: `?exemplo` opens the app with the sample payroll validated. The
   README has real screenshots (`docs/img/`), a summary of what the project demonstrates
   and a Mermaid architecture diagram.
+- **Faster home page**: the form is static HTML and the sample result is cached after the
+  first visit (`/?exemplo` 6.2 s -> 0.04 s, local production build). Uploads are never cached.
+- **Checks for `web/`**: ESLint and Prettier in a pre-commit hook and on pull requests;
+  `npm test` builds the app and checks over HTTP that the home page answers 200 with the
+  upload form and an unknown address answers 404.
 - **Module B started: `salary_core`.** A deterministic monthly net-pay engine for
   CLT, Simples Nacional contractor (PJ) and internship, in its own package with
   only the standard library. The 2026 tax parameters live in
