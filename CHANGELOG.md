@@ -38,6 +38,7 @@
   `web/.env.development` (not committed; template in `.env.example`). New dependency: `pg`.
 - **`GET /api/v1/status`**: current time plus the database version, maximum and open
   connections; 503 when the database is down. Its E2E test uses the real server and database.
+  `DATABASE_URL`, when set, wins over the `PG*` variables and connects with SSL.
 - **Module B started: `salary_core`.** A deterministic monthly net-pay engine for
   CLT, Simples Nacional contractor (PJ) and internship, in its own package with
   only the standard library. The 2026 tax parameters live in
